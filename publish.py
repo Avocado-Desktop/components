@@ -1,0 +1,46 @@
+"""Writes what a release consists of into dist/: an archive of each resolver, and the manifest that the app reads."""
+import gzip
+import hashlib
+import io
+import json
+import pathlib
+import subprocess
+import tarfile
+
+HERE = pathlib.Path(__file__).parent
+DIST = HERE / "dist"
+RELEASES = "https://github.com/Avocado-Desktop/components/releases/download"
+
+
+def git(*arguments):
+    return subprocess.run(["git", *arguments], cwd=HERE, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def pack(folder):
+    """The same files always give the same archive."""
+    packed = io.BytesIO()
+    with tarfile.open(fileobj=packed, mode="w") as archive:
+        for name in git("ls-files", folder).splitlines():
+            content = (HERE / name).read_bytes()
+            entry = tarfile.TarInfo(str(pathlib.PurePosixPath(name).relative_to(folder)))
+            entry.size = len(content)
+            archive.addfile(entry, io.BytesIO(content))
+    return gzip.compress(packed.getvalue(), mtime=0)
+
+
+tag = git("describe", "--tags", "--exact-match")
+if git("status", "--porcelain"):
+    raise SystemExit("There are changes that aren't committed.")
+DIST.mkdir(exist_ok=True)
+manifest = json.loads((HERE / "manifest.json").read_text("utf8"))
+for resolver in manifest["resolvers"]:
+    folder = f'resolvers/{resolver["id"]}'
+    archive = pack(folder)
+    digest = hashlib.sha256(archive).hexdigest()
+    # Changes only when the resolver does, so nobody downloads the same one twice
+    date = git("log", "-1", "--format=%cd", "--date=format:%Y.%m.%d", "--", folder)
+    resolver["version"] = f"{date}-{digest[:7]}"
+    name = f'{resolver["id"]}-{resolver["version"]}.tar.gz'
+    (DIST / name).write_bytes(archive)
+    resolver["archive"] = {"url": f"{RELEASES}/{tag}/{name}", "sha256": digest, "size": len(archive)}
+(DIST / "manifest-v1.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", "utf8")

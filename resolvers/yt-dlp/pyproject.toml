@@ -1,0 +1,14 @@
+[project]
+name = "avocado-yt-dlp"
+version = "1"
+requires-python = "==3.13.*"
+dependencies = ["yt-dlp"]
+
+# Any commit will do. An archive, because not everybody has git.
+[tool.uv.sources]
+yt-dlp = { url = "https://github.com/yt-dlp/yt-dlp/archive/525b8ebc637f3b8c85172755d6a606bd741b4080.tar.gz" }
+
+# What builds it. The lockfile doesn't cover that.
+[tool.uv]
+package = false
+build-constraint-dependencies = ["hatchling==1.27.0"]

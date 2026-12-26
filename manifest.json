@@ -1,0 +1,156 @@
+{
+  "tools": [
+    {
+      "id": "deno",
+      "name": "Deno",
+      "purpose": "Runs the YouTube resolver, locked in",
+      "version": "2.9.10",
+      "downloads": {
+        "x86_64-linux": {
+          "url": "https://github.com/denoland/deno/releases/download/v2.9.10/deno-x86_64-unknown-linux-gnu.zip",
+          "sha256": "8ce63c0f2940d01c56d01c24669876398f2308ace98791f0648e882e09cb2b63",
+          "size": 43006120,
+          "program": "deno"
+        },
+        "aarch64-linux": {
+          "url": "https://github.com/denoland/deno/releases/download/v2.9.10/deno-aarch64-unknown-linux-gnu.zip",
+          "sha256": "1bd35139f9c0834e9b79d251584109cbe645954262f6378de313dae527d98e2c",
+          "size": 40843093,
+          "program": "deno"
+        },
+        "x86_64-macos": {
+          "url": "https://github.com/denoland/deno/releases/download/v2.9.10/deno-x86_64-apple-darwin.zip",
+          "sha256": "23cf3f22b41bed39eb3b417f75420125241a6813f82d2e13c582b3d7da54f26c",
+          "size": 44117220,
+          "program": "deno"
+        },
+        "aarch64-macos": {
+          "url": "https://github.com/denoland/deno/releases/download/v2.9.10/deno-aarch64-apple-darwin.zip",
+          "sha256": "ca251cc3a3e5372d6e3e45fe897f618b85b810996d23397d5c07c2581e7d0b85",
+          "size": 39611127,
+          "program": "deno"
+        },
+        "x86_64-windows": {
+          "url": "https://github.com/denoland/deno/releases/download/v2.9.10/deno-x86_64-pc-windows-msvc.zip",
+          "sha256": "a450f28de01bcad49005eb4a1963883e871c19a0a1f642292882e5d079f3482d",
+          "size": 44231544,
+          "program": "deno.exe"
+        },
+        "aarch64-windows": {
+          "url": "https://github.com/denoland/deno/releases/download/v2.9.10/deno-aarch64-pc-windows-msvc.zip",
+          "sha256": "e596785f62cff5b634258f31b09bb13dc4ed5d545e8a6daad387d48821ca009f",
+          "size": 41973695,
+          "program": "deno.exe"
+        }
+      }
+    },
+    {
+      "id": "uv",
+      "name": "uv",
+      "purpose": "Sets up Python for yt-dlp, and runs it",
+      "version": "0.14.0",
+      "downloads": {
+        "x86_64-linux": {
+          "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9",
+          "size": 17300110,
+          "program": "uv-x86_64-unknown-linux-gnu/uv"
+        },
+        "aarch64-linux": {
+          "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "8c02faed8eca1fba99194a9ee56c4795ff78d894bb28559cc2898257d7a88fef",
+          "size": 16372297,
+          "program": "uv-aarch64-unknown-linux-gnu/uv"
+        },
+        "x86_64-macos": {
+          "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-apple-darwin.tar.gz",
+          "sha256": "07fdb9ee2c47f75a690aa112499a47795d16f4d4c6003e1fb039d129a7f75f45",
+          "size": 17705571,
+          "program": "uv-x86_64-apple-darwin/uv"
+        },
+        "aarch64-macos": {
+          "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-apple-darwin.tar.gz",
+          "sha256": "9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1",
+          "size": 14761448,
+          "program": "uv-aarch64-apple-darwin/uv"
+        },
+        "x86_64-windows": {
+          "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-pc-windows-msvc.zip",
+          "sha256": "4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f",
+          "size": 15809813,
+          "program": "uv.exe"
+        },
+        "aarch64-windows": {
+          "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-pc-windows-msvc.zip",
+          "sha256": "8499027486706f43a068b484e8ff22cc2eafe84d9207da46de848832544ff404",
+          "size": 16033577,
+          "program": "uv.exe"
+        }
+      }
+    }
+  ],
+  "resolvers": [
+    {
+      "id": "web",
+      "name": "YouTube resolver",
+      "purpose": "Finds songs the way the website does, with YouTube.js and BgUtils",
+      "tool": "deno",
+      "accepts": [],
+      "environment": {
+        "NO_COLOR": "1",
+        "DENO_NO_UPDATE_CHECK": "1",
+        "DENO_DIR": "{data}"
+      },
+      "prepare": [
+        "install",
+        "--quiet",
+        "--frozen",
+        "--entrypoint",
+        "main.js"
+      ],
+      "run": [
+        "run",
+        "--quiet",
+        "--no-prompt",
+        "--cached-only",
+        "--frozen",
+        "--allow-env",
+        "--allow-net=www.youtube.com,music.youtube.com,www.google.com,*.googlevideo.com",
+        "--allow-read={data},{shared}",
+        "--allow-write={shared}",
+        "main.js",
+        "{shared}"
+      ]
+    },
+    {
+      "id": "yt-dlp",
+      "name": "yt-dlp",
+      "purpose": "Finds songs when the YouTube resolver can’t",
+      "tool": "uv",
+      "accepts": [],
+      "environment": {
+        "NO_COLOR": "1",
+        "UV_NO_CONFIG": "1",
+        "UV_MANAGED_PYTHON": "1",
+        "UV_CACHE_DIR": "{data}/cache",
+        "UV_PROJECT_ENVIRONMENT": "{data}/venv",
+        "UV_PYTHON_INSTALL_DIR": "{shared}/python",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "prepare": [
+        "sync",
+        "--quiet",
+        "--frozen",
+        "--compile-bytecode"
+      ],
+      "run": [
+        "run",
+        "--quiet",
+        "--frozen",
+        "--no-sync",
+        "--offline",
+        "main.py"
+      ]
+    }
+  ]
+}
