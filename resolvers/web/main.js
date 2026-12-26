@@ -78,7 +78,10 @@ for (let tried = 1; ; tried++) {
     });
   } catch (error) {
     // BotGuard fails now and then, and passes with another challenge
+    if (tried === TRIES) {
+      console.error(`YouTube turned down ${TRIES} tries (${error.message})`);
+      Deno.exit(1);
+    }
     console.error(`Try ${tried}: ${error.message}`);
-    if (tried === TRIES) Deno.exit(1);
   }
 }

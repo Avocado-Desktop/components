@@ -36,7 +36,8 @@ It gets one JSON object on stdin, and answers with one on stdout:
 { "unplayable": "Why, for the listener" }
 ```
 
-With `unplayable` the others are not asked. Anything else counts as a failure, as does taking longer than 30 seconds.
+With `unplayable` the others are not asked. Anything else counts as a failure, as does taking longer than 30 seconds. The last line on stderr then says
+why, and is shown in Avocado's settings.
 
 - Ignore fields you don't know. When Avocado can sign in, a `session` will come with the request, but only to resolvers
   that list it in `accepts`.
