@@ -59,7 +59,7 @@ uv. Commit, then push a tag:
 git tag 2026.12.26 && git push origin main --tags
 ```
 
-Every running Avocado has it within a day. It tries each update on a song first, and keeps the old version if that fails.
+Every running Avocado has it within a day. It tries each update on a song first (`trial` in `manifest.json`), and keeps the old version if that fails.
 To take something back, publish the older content again.
 
 ## Trust
