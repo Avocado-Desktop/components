@@ -1,3 +1,4 @@
 dist/
 .venv/
 __pycache__/
+resolvers/yt-dlp-wasm/yt-dlp.tar.gz

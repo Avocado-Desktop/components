@@ -1,9 +1,11 @@
-"""Puts the newest Deno and uv into manifest.json, with the checksums that GitHub has for them."""
+"""Puts the newest Deno into manifest.json, with the checksums that GitHub has for it, and the newest yt-dlp into its bundle.json."""
+import hashlib
 import json
 import os
 import pathlib
 import urllib.request
 
+BUNDLE = pathlib.Path(__file__).parent / "resolvers/yt-dlp-wasm/bundle.json"
 MANIFEST = pathlib.Path(__file__).with_name("manifest.json")
 # As Rust names them
 PLATFORMS = {
@@ -13,12 +15,16 @@ PLATFORMS = {
 }
 
 
-def newest(repository):
-    request = urllib.request.Request(f"https://api.github.com/repos/{repository}/releases/latest")
+def ask(path):
+    request = urllib.request.Request(f"https://api.github.com/repos/{path}")
     if token := os.environ.get("GITHUB_TOKEN"):
         request.add_header("Authorization", f"Bearer {token}")
     with urllib.request.urlopen(request) as answer:
-        release = json.load(answer)
+        return json.load(answer)
+
+
+def newest(repository):
+    release = ask(f"{repository}/releases/latest")
     return release["tag_name"].removeprefix("v"), {asset["name"]: asset for asset in release["assets"]}
 
 
@@ -42,10 +48,15 @@ def is_windows(triple):
 
 manifest = json.loads(MANIFEST.read_text("utf8"))
 manifest["tools"] = [
-    tool("Deno", "Runs the YouTube resolver, locked in", "denoland/deno", lambda t: f"deno-{t}.zip",
+    tool("Deno", "Runs the resolvers, locked in", "denoland/deno", lambda t: f"deno-{t}.zip",
          lambda t: "deno.exe" if is_windows(t) else "deno"),
-    tool("uv", "Sets up Python for yt-dlp, and runs it", "astral-sh/uv", lambda t: f"uv-{t}.zip" if is_windows(t) else f"uv-{t}.tar.gz",
-         lambda t: "uv.exe" if is_windows(t) else f"uv-{t}/uv"),
 ]
 MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", "utf8")
 print(*(f'{it["name"]} {it["version"]}' for it in manifest["tools"]), sep="\n")
+
+commit = ask("yt-dlp/yt-dlp/commits/master")["sha"]
+url = f"https://codeload.github.com/yt-dlp/yt-dlp/tar.gz/{commit}"
+with urllib.request.urlopen(url) as answer:
+    digest = hashlib.sha256(answer.read()).hexdigest()
+BUNDLE.write_text(json.dumps({"yt-dlp.tar.gz": {"url": url, "sha256": digest}}, indent=2) + "\n", "utf8")
+print("yt-dlp", commit)

@@ -7,6 +7,8 @@ import pathlib
 import subprocess
 import tarfile
 
+from bundle import bundle
+
 HERE = pathlib.Path(__file__).parent
 DIST = HERE / "dist"
 RELEASES = "https://github.com/Avocado-Desktop/components/releases/download"
@@ -20,7 +22,8 @@ def pack(folder):
     """The same files always give the same archive."""
     packed = io.BytesIO()
     with tarfile.open(fileobj=packed, mode="w") as archive:
-        for name in git("ls-files", folder).splitlines():
+        brought = [f"{folder}/{name}" for name in bundle(HERE / folder)]
+        for name in git("ls-files", folder).splitlines() + brought:
             content = (HERE / name).read_bytes()
             entry = tarfile.TarInfo(str(pathlib.PurePosixPath(name).relative_to(folder)))
             entry.size = len(content)

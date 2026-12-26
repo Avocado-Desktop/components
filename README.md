@@ -6,12 +6,12 @@ here, and are downloaded and updated by the app, so a fix doesn't need a new ver
 | Component | Does |
 |---|---|
 | `resolvers/web` | Finds a song as the website does, with [YouTube.js](https://github.com/LuanRT/YouTube.js), [BgUtils](https://github.com/LuanRT/BgUtils) and [jsdom](https://github.com/jsdom/jsdom). Runs in Deno |
-| `resolvers/yt-dlp` | Finds it with [yt-dlp](https://github.com/yt-dlp/yt-dlp), pinned to a commit, when the first one can't. Runs in a Python that uv sets up |
-| Deno, uv | Come from their own releases. `manifest.json` says which |
+| `resolvers/yt-dlp-wasm` | Finds it with [yt-dlp](https://github.com/yt-dlp/yt-dlp), pinned to a commit, when the first one can't. Runs in [Pyodide](https://pyodide.org), a Python made of WebAssembly, in Deno |
+| Deno | Comes from its own releases. `manifest.json` says which |
 
 ## What a resolver is
 
-A folder with a script and a lockfile. `manifest.json` says how to `prepare` and `run` it, and the order there is the order
+A folder with a script and a lockfile. A `bundle.json` lists files that are added when it is published. `manifest.json` says how to `prepare` and `run` it, and the order there is the order
 in which they are asked. In the arguments and the environment, `{data}` is a folder for this version and `{shared}` one for
 all versions of this resolver. Nothing else of the environment is passed on. They run in the folder with the script.
 
@@ -48,13 +48,15 @@ Try one:
 
 ```sh
 cd resolvers/web && echo '{"videoId":"J7p4bzqLvCw"}' | deno run -A main.js /tmp
-cd resolvers/yt-dlp && echo '{"videoId":"J7p4bzqLvCw"}' | uv run main.py
+
+python3 bundle.py  # fetches yt-dlp
+cd resolvers/yt-dlp-wasm && echo '{"videoId":"J7p4bzqLvCw"}' | deno run -A main.js
 ```
 
 ## Publishing
 
-Edit a resolver and its lockfile (`deno install --entrypoint main.js`, or `uv lock`), or run `python3 update_tools.py` for a newer Deno and
-uv. Commit, then push a tag:
+Edit a resolver and its lockfile (`deno install --entrypoint main.js`), or run `python3 update_tools.py` for a newer Deno
+and yt-dlp. Commit, then push a tag:
 
 ```sh
 git tag 2026.12.26 && git push origin main --tags
@@ -63,12 +65,14 @@ git tag 2026.12.26 && git push origin main --tags
 Every running Avocado has it within a day. It tries each update on a song first (`trial` in `manifest.json`), and keeps the old version if that fails.
 To take something back, publish the older content again.
 
-## Trust
+## Security
 
-Avocado checks every download against the checksum in the manifest, and gets the manifest over HTTPS from the latest release
-here. So whoever can publish here can run code on the computers of everybody who uses Avocado. Deno only lets its
-resolver reach YouTube and its own folders. yt-dlp has no such limits.
+- **Checked downloads.** The manifest comes over HTTPS, and everything it lists has to match its checksum.
+- **Limited access.** Resolvers run in Deno's sandbox. They can reach the YouTube and Google hosts they need and
+  their own folders, but not your other files, your programs or the rest of the network. That goes for yt-dlp too, since its Python runs inside of Deno.
+- **Pinned versions.** Libraries come from lockfiles, and yt-dlp from one commit, so a release always means the same code.
 
 ## License
 
-MIT. The libraries and tools have their own licenses, and are downloaded from where they are published.
+MIT. The libraries and tools have their own licenses. Releases contain a copy of yt-dlp, which is in the public domain
+([Unlicense](https://github.com/yt-dlp/yt-dlp/blob/master/LICENSE)); the others are downloaded from where they are published.
