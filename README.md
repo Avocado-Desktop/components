@@ -42,7 +42,16 @@ It gets one JSON object on stdin, and answers with one on stdout:
   "loudnessDb": 0.28,      // optional, as are the rest
   "title": "…",
   "author": "…",
-  "headers": {},           // to send when downloading
+  "video": {               // the picture that goes with it: H.264 in MP4 without sound, in fragments with an index (sidx)
+    "url": "…",            // like the other
+    "mimeType": "video/mp4; codecs=\"avc1.4D401F\"",
+    "itag": 136,
+    "contentLength": 28739397,
+    "width": 1280,
+    "height": 720,
+    "fps": 24
+  },
+  "headers": {},           // to send when downloading either
   "cookies": []            // lines of Set-Cookie that YouTube answered with, if there was a session
 }
 
@@ -56,6 +65,7 @@ why, and is shown in Avocado's settings.
 - A `session` is whoever is signed in. Avocado sends it for songs that aren't available without, and to accounts with
   Premium. The token has to be made for the account then, not for the song.
 - Answer only with what plays to its end. YouTube likes to send just the first minute.
+- `video` also goes with a song that has only a picture of its cover. Avocado knows them apart. Leave it out if there is none.
 - Never log requests or answers, and store nothing about the listener.
 
 ### YouTube

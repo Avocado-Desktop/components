@@ -17,6 +17,8 @@ from yt_dlp.networking.exceptions import HTTPError, TransportError
 TRIES = 3
 # Needs neither JavaScript nor a proof of origin, so this works when YouTube.js doesn't
 CLIENT = "visionos"
+# Of a picture. More would hardly be seen, and is several times as much to download
+MOST_LINES = 720
 
 
 def send(url, method="GET", headers=(), body=None):
@@ -57,6 +59,31 @@ def is_whole(url, length):
     return status == 200 and len(content) == 1
 
 
+def lines(picture):
+    return min(picture["width"], picture["height"])
+
+
+def find_picture(formats):
+    """The picture that goes with the sound, if there is one: H.264 in MP4, which every video has."""
+    pictures = [
+        it for it in formats
+        if (it.get("vcodec") or "").startswith("avc1") and it.get("acodec") == "none" and it.get("ext") == "mp4"
+        and it.get("protocol") == "https" and it.get("filesize") and lines(it) <= MOST_LINES
+    ]
+    best = max(pictures, key=lambda it: (lines(it), it.get("tbr") or 0), default=None)
+    if not best or not is_whole(best["url"], best["filesize"]):
+        return None
+    return {
+        "url": best["url"],
+        "mimeType": f'video/mp4; codecs="{best["vcodec"]}"',
+        "itag": int(best["format_id"].split("-")[0]),
+        "contentLength": best["filesize"],
+        "width": best["width"],
+        "height": best["height"],
+        "fps": best["fps"],
+    }
+
+
 def find(downloader, video_id):
     info = downloader.extract_info(f"https://music.youtube.com/watch?v={video_id}", download=False)
     return {
@@ -68,7 +95,7 @@ def find(downloader, video_id):
         "bitrate": round(info["abr"] * 1000),
         "title": info["title"],
         "author": info["uploader"],
-    }
+    }, info["formats"]
 
 
 def answer():
@@ -85,9 +112,9 @@ def answer():
     with YoutubeDL(options, auto_init=False) as downloader:
         downloader.add_info_extractor(YoutubeIE())
         for _ in range(TRIES):
-            song = find(downloader, json.loads(request)["videoId"])
+            song, formats = find(downloader, json.loads(request)["videoId"])
             if is_whole(song["url"], song["contentLength"]):
-                return json.dumps(song)
+                return json.dumps({**song, "video": find_picture(formats)})
     raise RuntimeError("YouTube only sends the start of this song")
 
 

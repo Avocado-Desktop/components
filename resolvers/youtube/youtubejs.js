@@ -6,6 +6,8 @@ import { JSDOM } from "jsdom";
 import { Innertube, Platform, UniversalCache } from "youtubei.js";
 
 const TRIES = 3;
+/** Of a picture. More would hardly be seen, and is several times as much to download. */
+const MOST_LINES = 720;
 const REQUEST_KEY = "O43z0dpjhgX20SCx4KAo";
 
 // `session`: who is signed in. Nothing of it is written down, and what YouTube changes about it goes back with the answer
@@ -72,7 +74,17 @@ async function findFormat() {
   const { status, reason } = info.playability_status ?? {};
   if (status !== "OK") await finish({ unplayable: reason || "This song is not available." });
   const format = info.chooseFormat({ type: "audio", quality: "best", format: "any" });
-  return { info, format, url: await format.decipher(youtube.session.player) };
+  const { player } = youtube.session;
+  const picture = findPicture(info);
+  return { info, format, url: await format.decipher(player), picture, pictureUrl: await picture?.decipher(player) };
+}
+
+/** The picture that goes with the sound, if there is one: H.264 in MP4, which every video has. */
+function findPicture({ streaming_data: { adaptive_formats: formats = [] } = {} }) {
+  const lines = ({ width, height }) => Math.min(width, height);
+  const fits = (format) => format.has_video && !format.has_audio && format.content_length && lines(format) <= MOST_LINES;
+  const pictures = formats.filter((format) => fits(format) && format.mime_type.startsWith('video/mp4; codecs="avc1'));
+  return pictures.sort((a, b) => lines(b) - lines(a) || b.bitrate - a.bitrate)[0];
 }
 
 /** Without a good token, only the start of a song can be had. */
@@ -93,7 +105,7 @@ const finding = findFormat().catch((error) => {
 });
 for (let tried = 1; ; tried++) {
   try {
-    const [token, { info, format, url: bare }] = await Promise.all([proofOfOrigin(), finding]);
+    const [token, { info, format, url: bare, picture, pictureUrl }] = await Promise.all([proofOfOrigin(), finding]);
     const url = `${bare}&pot=${token}`;
     if (!await isWhole(url, format.content_length)) throw new Error("YouTube did not accept the token");
     await finish({
@@ -106,6 +118,15 @@ for (let tried = 1; ; tried++) {
       loudnessDb: format.loudness_db,
       title: info.basic_info.title,
       author: info.basic_info.author,
+      video: picture && {
+        url: `${pictureUrl}&pot=${token}`,
+        mimeType: picture.mime_type,
+        itag: picture.itag,
+        contentLength: picture.content_length,
+        width: picture.width,
+        height: picture.height,
+        fps: picture.fps,
+      },
       cookies: session ? [...cookies.values()] : undefined,
     });
   } catch (error) {
