@@ -5,7 +5,7 @@ import os
 import pathlib
 import urllib.request
 
-BUNDLE = pathlib.Path(__file__).parent / "resolvers/yt-dlp-wasm/bundle.json"
+BUNDLE = pathlib.Path(__file__).parent / "resolvers/youtube/bundle.json"
 MANIFEST = pathlib.Path(__file__).with_name("manifest.json")
 # As Rust names them
 PLATFORMS = {

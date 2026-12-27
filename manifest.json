@@ -50,9 +50,9 @@
   ],
   "resolvers": [
     {
-      "id": "web",
-      "name": "YouTube resolver",
-      "purpose": "Finds songs the way the website does, with YouTube.js and BgUtils",
+      "id": "youtube",
+      "name": "YouTube",
+      "purpose": "Finds songs with YouTube.js, and with yt-dlp when that fails",
       "tool": "deno",
       "accepts": [
         "session"
@@ -67,7 +67,9 @@
         "--quiet",
         "--frozen",
         "--entrypoint",
-        "main.js"
+        "main.js",
+        "youtubejs.js",
+        "yt-dlp.js"
       ],
       "run": [
         "run",
@@ -77,39 +79,11 @@
         "--frozen",
         "--allow-env",
         "--allow-net=www.youtube.com,music.youtube.com,www.google.com,*.googlevideo.com",
-        "--allow-read={data},{shared}",
+        "--allow-read={data},{shared},youtubejs.js,yt-dlp.js,yt-dlp.py,yt-dlp.tar.gz",
         "--allow-write={shared}",
         "main.js",
+        "{data}",
         "{shared}"
-      ]
-    },
-    {
-      "id": "yt-dlp-wasm",
-      "name": "yt-dlp",
-      "purpose": "Finds songs when the YouTube resolver can’t",
-      "tool": "deno",
-      "accepts": [],
-      "environment": {
-        "NO_COLOR": "1",
-        "DENO_NO_UPDATE_CHECK": "1",
-        "DENO_DIR": "{data}"
-      },
-      "prepare": [
-        "install",
-        "--quiet",
-        "--frozen",
-        "--entrypoint",
-        "main.js"
-      ],
-      "run": [
-        "run",
-        "--quiet",
-        "--no-prompt",
-        "--cached-only",
-        "--frozen",
-        "--allow-net=www.youtube.com,music.youtube.com,*.googlevideo.com",
-        "--allow-read={data},main.py,yt-dlp.tar.gz",
-        "main.js"
       ]
     }
   ],

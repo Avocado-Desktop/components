@@ -1,4 +1,4 @@
-// Finds where a song is, as the website does. A request comes in on stdin, and an answer goes out on stdout: see the README.
+// Finds where a song is as the website does, with YouTube.js and BgUtils. A worker of main.js.
 import { BotGuardClient, getChallenge } from "bgutils-js/botguard";
 import { buildURL, getHeaders } from "bgutils-js/utils";
 import { WebPoMinter } from "bgutils-js/webpo";
@@ -8,9 +8,12 @@ import { Innertube, Platform, UniversalCache } from "youtubei.js";
 const TRIES = 3;
 const REQUEST_KEY = "O43z0dpjhgX20SCx4KAo";
 
-const [cache] = Deno.args;
 // `session`: who is signed in. Nothing of it is written down, and what YouTube changes about it goes back with the answer
-const { videoId, session } = await new Response(Deno.stdin.readable).json();
+const { promise: asked, resolve: begin } = Promise.withResolvers();
+self.onmessage = ({ data }) => begin(data);
+// Before anything here pretends to be a page
+const answerWith = self.postMessage.bind(self);
+const { request: { videoId, session }, shared: cache } = await asked;
 
 const cookies = new Map();
 /** Remembers what YouTube sets, for the next request of whoever is signed in. */
@@ -67,7 +70,7 @@ async function findFormat() {
   const youtube = await Innertube.create({ cache: new UniversalCache(true, cache), ...listener });
   const info = await youtube.music.getInfo(videoId);
   const { status, reason } = info.playability_status ?? {};
-  if (status !== "OK") finish({ unplayable: reason || "This song is not available." });
+  if (status !== "OK") await finish({ unplayable: reason || "This song is not available." });
   const format = info.chooseFormat({ type: "audio", quality: "best", format: "any" });
   return { info, format, url: await format.decipher(youtube.session.player) };
 }
@@ -78,13 +81,14 @@ async function isWhole(url, length) {
   return end.ok && (await end.bytes()).length === 1;
 }
 
+/** Ends the worker too: nothing after this happens. */
 function finish(answer) {
-  Deno.stdout.writeSync(new TextEncoder().encode(JSON.stringify(answer)));
-  Deno.exit();
+  answerWith({ answer: JSON.parse(JSON.stringify(answer)) });
+  return new Promise(() => {});
 }
 
 const finding = findFormat().catch((error) => {
-  if (error.message === "This video is unavailable") finish({ unplayable: "This song is not available." });
+  if (error.message === "This video is unavailable") return finish({ unplayable: "This song is not available." });
   throw error;
 });
 for (let tried = 1; ; tried++) {
@@ -92,7 +96,7 @@ for (let tried = 1; ; tried++) {
     const [token, { info, format, url: bare }] = await Promise.all([proofOfOrigin(), finding]);
     const url = `${bare}&pot=${token}`;
     if (!await isWhole(url, format.content_length)) throw new Error("YouTube did not accept the token");
-    finish({
+    await finish({
       url,
       mimeType: format.mime_type,
       itag: format.itag,
@@ -107,8 +111,8 @@ for (let tried = 1; ; tried++) {
   } catch (error) {
     // BotGuard fails now and then, and passes with another challenge
     if (tried === TRIES) {
-      console.error(`YouTube turned down ${TRIES} tries (${error.message})`);
-      Deno.exit(1);
+      answerWith({ error: `YouTube turned down ${TRIES} tries (${error.message})` });
+      break;
     }
     console.error(`Try ${tried}: ${error.message}`);
   }

@@ -1,4 +1,4 @@
-"""Finds where a song is with yt-dlp. main.js runs this, with `request` as it came in. The last expression is the answer."""
+"""Finds where a song is with yt-dlp. yt-dlp.js runs this, with `request` as it came in. The last expression is the answer."""
 import io
 import json
 import pathlib
@@ -15,7 +15,7 @@ from yt_dlp.networking.common import Features, RequestHandler, Response, registe
 from yt_dlp.networking.exceptions import HTTPError, TransportError
 
 TRIES = 3
-# Needs neither JavaScript nor a proof of origin, so this works when the other resolver doesn't
+# Needs neither JavaScript nor a proof of origin, so this works when YouTube.js doesn't
 CLIENT = "visionos"
 
 

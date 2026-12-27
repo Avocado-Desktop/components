@@ -1,6 +1,0 @@
-{
-  "imports": {
-    "pyodide": "npm:pyodide@314.0.8"
-  },
-  "nodeModulesDir": "none"
-}

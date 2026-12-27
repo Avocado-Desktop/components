@@ -5,12 +5,13 @@ here, and are downloaded and updated by the app, so a fix doesn't need a new ver
 
 | Component | Does |
 |---|---|
-| `resolvers/web` | Finds a song as the website does, with [YouTube.js](https://github.com/LuanRT/YouTube.js), [BgUtils](https://github.com/LuanRT/BgUtils) and [jsdom](https://github.com/jsdom/jsdom). Runs in Deno |
-| `resolvers/yt-dlp-wasm` | Finds it with [yt-dlp](https://github.com/yt-dlp/yt-dlp), pinned to a commit, when the first one can't. Runs in [Pyodide](https://pyodide.org), a Python made of WebAssembly, in Deno |
+| `resolvers/youtube` | Finds a song on YouTube. First as the website does, with [YouTube.js](https://github.com/LuanRT/YouTube.js), [BgUtils](https://github.com/LuanRT/BgUtils) and [jsdom](https://github.com/jsdom/jsdom). If that fails, with [yt-dlp](https://github.com/yt-dlp/yt-dlp), pinned to a commit, in [Pyodide](https://pyodide.org), a Python made of WebAssembly. Runs in Deno |
 | `helpers/google-login` | Shows Google's own page when you sign in, and hands the cookies of YouTube to Avocado. Runs in Electron |
 | Deno, Electron | Come from their own releases. `manifest.json` says which. Electron is only downloaded for the first sign-in |
 
 ## What a resolver is
+
+There is one for each platform, however many ways it knows to find a song there.
 
 A folder with a script and a lockfile. A `bundle.json` lists files that are added when it is published. `manifest.json` says how to `prepare` and `run` it, and the order there is the order
 in which they are asked. In the arguments and the environment, `{data}` is a folder for this version and `{shared}` one for
@@ -57,16 +58,22 @@ why, and is shown in Avocado's settings.
 - Answer only with what plays to its end. YouTube likes to send just the first minute.
 - Never log requests or answers, and store nothing about the listener.
 
-Try one:
+### YouTube
+
+`main.js` asks `youtubejs.js`, and then `yt-dlp.js` if that fails or takes longer than 16 seconds. Each is a worker with permissions of its own, so
+neither can do more than it needs. Try it:
 
 ```sh
-cd resolvers/web && echo '{"videoId":"J7p4bzqLvCw"}' | deno run -A main.js /tmp
-
 python3 bundle.py  # fetches yt-dlp
-cd resolvers/yt-dlp-wasm && echo '{"videoId":"J7p4bzqLvCw"}' | deno run -A main.js
+cd resolvers/youtube
+echo '{"videoId":"J7p4bzqLvCw"}' | deno run -A main.js "$(mktemp -d)" "$(mktemp -d)"
 ```
 
-yt-dlp doesn't take a session: its clients that can sign in need a JavaScript engine, which it doesn't have in here.
+With `"only": "YouTube.js"` or `"only": "yt-dlp"` in the request, just one of them is asked. Avocado never sends that. Try both before publishing: an
+update counts as working if either finds the song.
+
+yt-dlp doesn't take a session: its clients that can sign in need a JavaScript engine, which it doesn't have in here. So nothing falls back to it
+while somebody is signed in, and Avocado asks again without the session.
 
 ## What a helper is
 
@@ -78,7 +85,7 @@ can only open addresses of Google and YouTube, gets no permissions, and is kept 
 
 ## Publishing
 
-Edit a resolver and its lockfile (`deno install --entrypoint main.js`), or run `python3 update_tools.py` for newer versions of Deno, Electron
+Edit a resolver and its lockfile (`deno install --entrypoint main.js youtubejs.js yt-dlp.js`), or run `python3 update_tools.py` for newer versions of Deno, Electron
 and yt-dlp. Commit, then push a tag:
 
 ```sh
