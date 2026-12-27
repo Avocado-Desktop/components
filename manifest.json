@@ -6,7 +6,7 @@
     {
       "id": "deno",
       "name": "Deno",
-      "purpose": "Runs the resolvers, locked in",
+      "purpose": "A JavaScript runtime with a built-in sandbox",
       "version": "2.9.10",
       "downloads": {
         "x86_64-linux": {
@@ -129,7 +129,7 @@
     {
       "id": "electron",
       "name": "Electron",
-      "purpose": "Shows Google’s page when you sign in",
+      "purpose": "A framework for desktop apps, built on Chromium",
       "version": "45.8.2",
       "downloads": {
         "x86_64-linux": {

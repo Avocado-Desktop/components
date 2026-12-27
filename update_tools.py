@@ -58,11 +58,11 @@ def electron(triple):
 
 manifest = json.loads(MANIFEST.read_text("utf8"))
 manifest["tools"] = [
-    tool("Deno", "Runs the resolvers, locked in", "denoland/deno", lambda t, _: f"deno-{t}.zip",
+    tool("Deno", "A JavaScript runtime with a built-in sandbox", "denoland/deno", lambda t, _: f"deno-{t}.zip",
          lambda t: "deno.exe" if is_windows(t) else "deno"),
 ]
 manifest["optional_tools"] = [
-    tool("Electron", "Shows Google’s page when you sign in", "electron/electron",
+    tool("Electron", "A framework for desktop apps, built on Chromium", "electron/electron",
          lambda t, version: f"electron-v{version}-{electrons(t)}.zip", electron),
 ]
 MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", "utf8")
