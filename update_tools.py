@@ -1,4 +1,4 @@
-"""Puts the newest Deno into manifest.json, with the checksums that GitHub has for it, and the newest yt-dlp into its bundle.json."""
+"""Puts the newest Deno and Electron into manifest.json, with the checksums that GitHub has for them, and the newest yt-dlp into its bundle.json."""
 import hashlib
 import json
 import os
@@ -32,7 +32,7 @@ def tool(name, purpose, repository, archive_of, program_of):
     version, assets = newest(repository)
     downloads = {}
     for platform, triple in PLATFORMS.items():
-        asset = assets[archive_of(triple)]
+        asset = assets[archive_of(triple, version)]
         downloads[platform] = {
             "url": asset["browser_download_url"],
             "sha256": asset["digest"].removeprefix("sha256:"),
@@ -46,13 +46,27 @@ def is_windows(triple):
     return "windows" in triple
 
 
+def electrons(triple):
+    """How Electron calls it."""
+    system = "win32" if is_windows(triple) else "darwin" if "darwin" in triple else "linux"
+    return f'{system}-{"arm64" if triple.startswith("aarch64") else "x64"}'
+
+
+def electron(triple):
+    return {"win32": "electron.exe", "darwin": "Electron.app/Contents/MacOS/Electron"}.get(electrons(triple).split("-")[0], "electron")
+
+
 manifest = json.loads(MANIFEST.read_text("utf8"))
 manifest["tools"] = [
-    tool("Deno", "Runs the resolvers, locked in", "denoland/deno", lambda t: f"deno-{t}.zip",
+    tool("Deno", "Runs the resolvers, locked in", "denoland/deno", lambda t, _: f"deno-{t}.zip",
          lambda t: "deno.exe" if is_windows(t) else "deno"),
 ]
+manifest["optional_tools"] = [
+    tool("Electron", "Shows Google’s page when you sign in", "electron/electron",
+         lambda t, version: f"electron-v{version}-{electrons(t)}.zip", electron),
+]
 MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", "utf8")
-print(*(f'{it["name"]} {it["version"]}' for it in manifest["tools"]), sep="\n")
+print(*(f'{it["name"]} {it["version"]}' for it in manifest["tools"] + manifest["optional_tools"]), sep="\n")
 
 commit = ask("yt-dlp/yt-dlp/commits/master")["sha"]
 url = f"https://codeload.github.com/yt-dlp/yt-dlp/tar.gz/{commit}"

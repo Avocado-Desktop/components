@@ -1,6 +1,6 @@
 {
   "yt-dlp.tar.gz": {
-    "url": "https://codeload.github.com/yt-dlp/yt-dlp/tar.gz/525b8ebc637f3b8c85172755d6a606bd741b4080",
-    "sha256": "5dbf016e2bc995d6d5e1a65bf6f306d8710b82fcc2bb49eee9fed1e070b269d3"
+    "url": "https://codeload.github.com/yt-dlp/yt-dlp/tar.gz/526601c4a3910b18638c9def33cb677dfa901317",
+    "sha256": "0ebbd0d847af3cbcc8a0155b856ff6122c500a0f800f520a60807609ac9dbcac"
   }
 }

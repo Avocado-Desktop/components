@@ -1,4 +1,4 @@
-"""Writes what a release consists of into dist/: an archive of each resolver, and the manifest that the app reads."""
+"""Writes what a release consists of into dist/: an archive of each resolver and helper, and the manifest that the app reads."""
 import gzip
 import hashlib
 import io
@@ -36,14 +36,15 @@ if git("status", "--porcelain"):
     raise SystemExit("There are changes that aren't committed.")
 DIST.mkdir(exist_ok=True)
 manifest = json.loads((HERE / "manifest.json").read_text("utf8"))
-for resolver in manifest["resolvers"]:
-    folder = f'resolvers/{resolver["id"]}'
+parts = [("resolvers", it) for it in manifest["resolvers"]] + [("helpers", it) for it in manifest["helpers"]]
+for kind, part in parts:
+    folder = f'{kind}/{part["id"]}'
     archive = pack(folder)
     digest = hashlib.sha256(archive).hexdigest()
-    # Changes only when the resolver does, so nobody downloads the same one twice
+    # Changes only when the part does, so nobody downloads the same one twice
     date = git("log", "-1", "--format=%cd", "--date=format:%Y.%m.%d", "--", folder)
-    resolver["version"] = f"{date}-{digest[:7]}"
-    name = f'{resolver["id"]}-{resolver["version"]}.tar.gz'
+    part["version"] = f"{date}-{digest[:7]}"
+    name = f'{part["id"]}-{part["version"]}.tar.gz'
     (DIST / name).write_bytes(archive)
-    resolver["archive"] = {"url": f"{RELEASES}/{tag}/{name}", "sha256": digest, "size": len(archive)}
+    part["archive"] = {"url": f"{RELEASES}/{tag}/{name}", "sha256": digest, "size": len(archive)}
 (DIST / "manifest-v1.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", "utf8")

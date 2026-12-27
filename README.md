@@ -7,7 +7,8 @@ here, and are downloaded and updated by the app, so a fix doesn't need a new ver
 |---|---|
 | `resolvers/web` | Finds a song as the website does, with [YouTube.js](https://github.com/LuanRT/YouTube.js), [BgUtils](https://github.com/LuanRT/BgUtils) and [jsdom](https://github.com/jsdom/jsdom). Runs in Deno |
 | `resolvers/yt-dlp-wasm` | Finds it with [yt-dlp](https://github.com/yt-dlp/yt-dlp), pinned to a commit, when the first one can't. Runs in [Pyodide](https://pyodide.org), a Python made of WebAssembly, in Deno |
-| Deno | Comes from its own releases. `manifest.json` says which |
+| `helpers/google-login` | Shows Google's own page when you sign in, and hands the cookies of YouTube to Avocado. Runs in Electron |
+| Deno, Electron | Come from their own releases. `manifest.json` says which. Electron is only downloaded for the first sign-in |
 
 ## What a resolver is
 
@@ -18,7 +19,17 @@ all versions of this resolver. Nothing else of the environment is passed on. The
 It gets one JSON object on stdin, and answers with one on stdout:
 
 ```jsonc
-{ "videoId": "…" }
+{
+  "videoId": "…",
+  "session": {             // only when somebody is signed in, and only for resolvers that list it in `accepts`
+    "cookies": "a=1; b=2", // of youtube.com
+    "userAgent": "…",      // of the browser that they came from
+    "visitorData": "…",
+    "index": "0",          // which of the logins, for X-Goog-AuthUser
+    "user": "…",           // the account's id in YouTube's data-sync id
+    "channel": null        // the page id, if it isn't the account's first channel
+  }
+}
 
 {
   "url": "…",             // has to work with &range=0-99 added
@@ -30,7 +41,8 @@ It gets one JSON object on stdin, and answers with one on stdout:
   "loudnessDb": 0.28,      // optional, as are the rest
   "title": "…",
   "author": "…",
-  "headers": {}            // to send when downloading
+  "headers": {},           // to send when downloading
+  "cookies": []            // lines of Set-Cookie that YouTube answered with, if there was a session
 }
 
 { "unplayable": "Why, for the listener" }
@@ -39,8 +51,9 @@ It gets one JSON object on stdin, and answers with one on stdout:
 With `unplayable` the others are not asked. Anything else counts as a failure, as does taking longer than 30 seconds. The last line on stderr then says
 why, and is shown in Avocado's settings.
 
-- Ignore fields you don't know. When Avocado can sign in, a `session` will come with the request, but only to resolvers
-  that list it in `accepts`.
+- Ignore fields you don't know.
+- A `session` is whoever is signed in. Avocado sends it for songs that aren't available without, and to accounts with
+  Premium. The token has to be made for the account then, not for the song.
 - Answer only with what plays to its end. YouTube likes to send just the first minute.
 - Never log requests or answers, and store nothing about the listener.
 
@@ -53,9 +66,19 @@ python3 bundle.py  # fetches yt-dlp
 cd resolvers/yt-dlp-wasm && echo '{"videoId":"J7p4bzqLvCw"}' | deno run -A main.js
 ```
 
+yt-dlp doesn't take a session: its clients that can sign in need a JavaScript engine, which it doesn't have in here.
+
+## What a helper is
+
+A folder with a program that has a window of its own. `run` in `manifest.json` are its arguments, where `{temporary}` is a folder that Avocado deletes
+afterwards. It answers with one JSON object on stdout. Lines on stderr that begin with `avocado: ` are shown when it fails, and the others are dropped.
+
+`google-login` answers with `{ "cookies": [{ "name", "value", "domain", "path", "expires" }], "agent": "…" }`, or `{ "cancelled": true }`. Its page
+can only open addresses of Google and YouTube, gets no permissions, and is kept in memory. Avocado never sees a password.
+
 ## Publishing
 
-Edit a resolver and its lockfile (`deno install --entrypoint main.js`), or run `python3 update_tools.py` for a newer Deno
+Edit a resolver and its lockfile (`deno install --entrypoint main.js`), or run `python3 update_tools.py` for newer versions of Deno, Electron
 and yt-dlp. Commit, then push a tag:
 
 ```sh

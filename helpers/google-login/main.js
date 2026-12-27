@@ -102,7 +102,7 @@ app.whenReady().then(() => {
   webContents.on("did-fail-load", (_event, code, reason, _url, isMain) => {
     // -3: another page was asked for meanwhile
     if (!isMain || code === -3) return;
-    console.error(`Google’s page did not load (${reason})`);
+    console.error(`avocado: Google’s page did not load (${reason})`);
     app.exit(1);
   });
   show();

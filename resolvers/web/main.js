@@ -9,7 +9,24 @@ const TRIES = 3;
 const REQUEST_KEY = "O43z0dpjhgX20SCx4KAo";
 
 const [cache] = Deno.args;
-const { videoId } = await new Response(Deno.stdin.readable).json();
+// `session`: who is signed in. Nothing of it is written down, and what YouTube changes about it goes back with the answer
+const { videoId, session } = await new Response(Deno.stdin.readable).json();
+
+const cookies = new Map();
+/** Remembers what YouTube sets, for the next request of whoever is signed in. */
+async function ask(input, options) {
+  const answer = await Platform.shim.fetch(input, options);
+  const { hostname } = new URL(answer.url || (input.url ?? input));
+  if (session && (hostname === "youtube.com" || hostname.endsWith(".youtube.com"))) {
+    for (const line of answer.headers.getSetCookie()) cookies.set(line.split("=")[0], line);
+  }
+  return answer;
+}
+/** What a token is good for: this song, or everything that this channel plays. */
+function binding() {
+  if (!session) return videoId;
+  return session.channel ? `${session.channel}||${session.user}` : `${session.user}||`;
+}
 
 /** YouTube sends whole songs only to those who show a token for them. BotGuard makes it, a script that looks at the page it is in. */
 async function proofOfOrigin() {
@@ -20,24 +37,34 @@ async function proofOfOrigin() {
   Object.assign(globalThis, { window: globalThis, self: globalThis });
   // Google compares this with what the page says. If they differ, the token is worth nothing.
   const headers = { "user-agent": window.navigator.userAgent };
-  const ask = (url, options) => fetch(url, { ...options, headers: { ...options.headers, ...headers } });
+  const askGoogle = (url, options) => fetch(url, { ...options, headers: { ...options.headers, ...headers } });
 
-  const challenge = await getChallenge({ requestKey: REQUEST_KEY, fetchFunction: ask, useYouTubeAPI: true });
+  const challenge = await getChallenge({ requestKey: REQUEST_KEY, fetchFunction: askGoogle, useYouTubeAPI: true });
   new Function(challenge.interpreterJavascript.privateDoNotAccessOrElseSafeScriptWrappedValue)();
   const guard = await BotGuardClient.create({ ...challenge, globalObject: globalThis });
   const webPoSignalOutput = [];
   const report = await guard.snapshot({ webPoSignalOutput });
   const body = JSON.stringify([REQUEST_KEY, report]);
-  const answer = await ask(buildURL("GenerateIT", true), { method: "POST", headers: getHeaders(), body });
+  const answer = await askGoogle(buildURL("GenerateIT", true), { method: "POST", headers: getHeaders(), body });
   const [integrityToken] = await answer.json();
   const minter = await WebPoMinter.create({ integrityToken }, webPoSignalOutput);
-  return await minter.mintAsWebsafeString(videoId);
+  return await minter.mintAsWebsafeString(binding());
 }
 
 async function findFormat() {
   // Runs the part of YouTube's player that unscrambles addresses
   Platform.shim.eval = ({ output }) => new Function(output)();
-  const youtube = await Innertube.create({ cache: new UniversalCache(true, cache) });
+  const listener = session && {
+    cookie: session.cookies,
+    user_agent: session.userAgent,
+    visitor_data: session.visitorData,
+    account_index: Number(session.index) || 0,
+    on_behalf_of_user: session.channel ?? undefined,
+    // Only the player is kept
+    enable_session_cache: false,
+    fetch: ask,
+  };
+  const youtube = await Innertube.create({ cache: new UniversalCache(true, cache), ...listener });
   const info = await youtube.music.getInfo(videoId);
   const { status, reason } = info.playability_status ?? {};
   if (status !== "OK") finish({ unplayable: reason || "This song is not available." });
@@ -75,6 +102,7 @@ for (let tried = 1; ; tried++) {
       loudnessDb: format.loudness_db,
       title: info.basic_info.title,
       author: info.basic_info.author,
+      cookies: session ? [...cookies.values()] : undefined,
     });
   } catch (error) {
     // BotGuard fails now and then, and passes with another challenge
